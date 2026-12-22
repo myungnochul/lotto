@@ -1,0 +1,47 @@
+name: 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 토요일 22시, 일요일 9시 (KST). 두 번째는 첫 번째가 실패했을 때를 위한 것
+    - cron: '7 13 * * 6'
+    - cron: '7 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 새 당첨번호 받기
+        run: node tools/update-draws.js
+      - name: 테스트
+        run: npm test
+      - name: 새 당첨번호 저장
+        run: |
+          git diff --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am '당첨번호 갱신'
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5

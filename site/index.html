@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="로또 6/45 번호를 무료로 뽑고 역대 당첨번호 통계를 확인하세요." />
+  <meta property="og:title" content="로또번호 추첨기" />
+  <meta property="og:description" content="로또 6/45 번호를 무료로 뽑고 역대 당첨번호 통계를 확인하세요." />
+  <title>로또번호 추첨기</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#draw"><img src="icons/icon.svg" alt="" width="34" height="34" />로또번호 추첨기</a>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#draw"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /></svg>추첨</a>
+      <a href="#stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11" /></svg>통계</a>
+      <a href="#history"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9" /></svg>당첨번호</a>
+      <a href="#picks"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z" /></svg>보관함</a>
+    </nav>
+    <button class="btn small" id="install" hidden>앱 설치</button>
+  </header>
+
+  <main>
+    <section id="draw" class="view draw-layout" hidden>
+      <div class="machine">
+        <div class="drum"><canvas id="drum" aria-hidden="true"></canvas></div>
+        <div class="tray" id="tray" role="status" aria-live="polite"></div>
+        <button class="btn gold big" id="drawBtn" disabled>번호 추첨하기</button>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h1 id="drawTitle">추첨 방식</h1>
+          <div class="options" id="strategies" role="radiogroup" aria-label="추첨 방식">
+            <button class="option" role="radio" aria-checked="true" data-strategy="random"><b>완전 무작위</b><small>45개 번호가 모두 같은 확률</small></button>
+            <button class="option" role="radio" aria-checked="false" data-strategy="balanced"><b>균형 조합</b><small>홀짝, 고저, 합계가 고른 조합</small></button>
+          </div>
+        </div>
+        <div id="results"></div>
+        <div class="card" id="latest"></div>
+      </div>
+    </section>
+
+    <section id="stats" class="view" hidden>
+      <div class="view-head">
+        <h1>번호 통계</h1>
+        <label>기간
+          <select id="period">
+            <option value="10">최근 10회</option><option value="30">최근 30회</option>
+            <option value="50" selected>최근 50회</option><option value="100">최근 100회</option><option value="0">전체 회차</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted">지난 기록을 정리한 참고 자료입니다. 지난 결과는 다음 추첨에 영향을 주지 않습니다.</p>
+      <div class="grid">
+        <div class="card wide"><h2>번호별 출현 횟수</h2><div class="freq" id="freq"></div></div>
+        <div class="card"><h2>가장 많이 나온 번호</h2><div id="mostSeen"></div></div>
+        <div class="card"><h2>가장 오래 안 나온 번호</h2><div id="longestGap"></div></div>
+        <div class="card"><h2>번호대</h2><div id="zones"></div></div>
+        <div class="card"><h2>홀수 : 짝수</h2><div id="oddEven"></div></div>
+        <div class="card"><h2>번호 합계</h2><div id="sums"></div></div>
+      </div>
+    </section>
+
+    <section id="history" class="view" hidden>
+      <div class="view-head"><h1>역대 당첨번호</h1></div>
+      <div class="grid two">
+        <form class="card row" id="search">
+          <label>회차 <input type="number" name="round" min="1" inputmode="numeric" /></label>
+          <label>포함 번호 <input type="number" name="contains" min="1" max="45" inputmode="numeric" /></label>
+          <button class="btn">검색</button>
+        </form>
+        <form class="card" id="check">
+          <label for="checkInput">내 번호가 당첨된 적 있는지 확인</label>
+          <div class="row"><input id="checkInput" name="numbers" placeholder="예: 3 11 19 25 33 42" autocomplete="off" required /><button class="btn">확인</button></div>
+          <p id="checkResult" role="status"></p>
+        </form>
+      </div>
+      <div id="draws"></div>
+      <div class="pager" id="pager"></div>
+    </section>
+
+    <section id="picks" class="view" hidden>
+      <div class="view-head"><h1>번호 보관함</h1></div>
+      <p class="muted">번호는 이 브라우저에만 저장됩니다. 방문 기록을 지우면 함께 사라집니다.</p>
+      <div id="pickList"></div>
+    </section>
+  </main>
+
+  <footer>어떤 방식으로 뽑아도 1등 확률은 1/8,145,060로 같으며 당첨을 보장하지 않습니다. 로또는 만 19세 이상만 구매할 수 있습니다. 이 앱은 동행복권과 관련이 없으며 복권을 판매하지 않습니다.</footer>
+  <div id="toast" role="status"></div>
+  <noscript>이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
